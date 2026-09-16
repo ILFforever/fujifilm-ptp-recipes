@@ -39,7 +39,9 @@ Before writing:
 2. Confirm PTP interface class `0x06`.
 3. Open session.
 4. Read DeviceInfo.
-5. Confirm `0xD18C` exists in supported properties.
+5. Confirm `0xD18C` exists in supported properties. If it does not, probe it with
+   `GET_DEVICE_PROP_VALUE` before concluding the path is unavailable — see
+   [protocol.md §7](protocol.md#7-session-setup).
 6. Confirm the target slot number is in the range you intend to write.
 7. Sanitize preset name.
 8. Convert all display values to raw PTP wire values.
@@ -156,8 +158,9 @@ For each new camera body:
 
 1. Record body and firmware.
 2. Confirm USB mode.
-3. Read DeviceInfo.
-4. Confirm `0xD18C`.
+3. Read DeviceInfo. Record the full supported-property list, not just whether `0xD18C` is in it.
+4. Confirm `0xD18C`. If it is not advertised, probe it with `GET_DEVICE_PROP_VALUE` and record
+   the response code either way — that result is the useful part of the report.
 5. Read all slots.
 6. Write only a preset name to one sacrificial slot.
 7. Read back and compare.

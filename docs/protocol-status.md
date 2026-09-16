@@ -126,7 +126,10 @@ None of it has been verified against a non-X-Trans-V body.
 - **Assume X-Trans V.** If you are on anything else, expect to be doing original testing rather than
   following documentation. That is true for C1–C7, not only for C0.
 - **Detect, do not assume.** `GetDeviceInfo` (`0x1001`) returns the camera's supported-property
-  list. Check the codes you intend to use appear in it before writing anything.
+  list. Check the codes you intend to use appear in it before writing anything. Treat a code's
+  presence as good evidence and its absence as a reason to probe rather than a verdict — a single
+  `GetDevicePropValue` distinguishes a property the body lacks from one it simply does not
+  enumerate. See [protocol.md §7](protocol.md#7-session-setup).
 - **Write only what you can map.** Sticking to `0xD190`–`0xD1A2` keeps you clear of `0xD18E`, the
   one property Fuji shipped a compatibility shim for.
 - **Sequence bring-up by the table above.** On a new generation, establish the five universal
