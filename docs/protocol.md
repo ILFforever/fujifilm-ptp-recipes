@@ -137,6 +137,13 @@ SET_DEVICE_PROP_VALUE 0x1016, params=[0xD18C], data=<uint16 slot>
 | `0x1015` | 4117 | `GET_DEVICE_PROP_VALUE` | Data IN |
 | `0x1016` | 4118 | `SET_DEVICE_PROP_VALUE` | Data OUT |
 
+`0x1014 GET_DEVICE_PROP_DESC` is the standard way to ask a camera for a property's legal values,
+and it is not dependable here. An X-H2 on firmware 5.20 lists `0x1014` in its DeviceInfo operations
+list and then answers `GeneralError` to every call (observed 2026-09-03). Appearing in the
+operations list is not a promise that the operation works. Probe it once against a property known
+to exist, and fall back to a static value table if that probe fails, rather than issuing one
+descriptor request per property and treating each failure as information about that property.
+
 Response codes:
 
 | Hex | Decimal | Meaning |
@@ -144,6 +151,9 @@ Response codes:
 | `0x2001` | 8193 | OK |
 | `0x2002` | 8194 | General Error |
 | `0x2003` | 8195 | Session Not Open |
+| `0x2005` | 8197 | Operation Not Supported |
+| `0x200A` | 8202 | Device Prop Not Supported |
+| `0x2019` | 8217 | Device Busy |
 | `0x201C` | 8220 | observed non-OK response when writing Dynamic Range while DR Priority is active |
 | `0x201E` | 8222 | Session Already Open |
 
@@ -189,10 +199,25 @@ Recommended setup:
 4. OPEN_SESSION with session id 1.
 5. GET_DEVICE_INFO.
 6. Parse model and SupportedDeviceProperties.
-7. Confirm 0xD18C is present.
+7. Check whether 0xD18C is present.
+8. If it is absent, probe it: GET_DEVICE_PROP_VALUE 0xD18C.
 ```
 
-If `0xD18C` is missing, the connected camera/mode probably does not support this recipe-slot path.
+`0xD18C` present in `SupportedDeviceProperties` is good evidence that the recipe-slot path is
+available. Its absence is weaker evidence than its presence, and should not on its own be treated
+as proof that the path is unsupported: a vendor property can be functional on a body that does not
+enumerate it. One `GET_DEVICE_PROP_VALUE` costs a single round trip and asks the camera directly.
+
+| Probe result | Reading |
+|---|---|
+| `0x2001` and a plausible slot number | The property works. Continue, whatever the list said |
+| `0x200A` DevicePropNotSupported | The camera's own refusal. Stop here |
+| `0x2002` GeneralError, or no data | Inconclusive. Treat as unsupported, and report it |
+
+This procedure is untested. No body is currently known to expose a working `0xD18C` without
+advertising it — the point is that the opposite has not been established either, and the list check
+alone cannot tell the two apart. If you have a body that fails the list check, running the probe
+and reporting the result is useful data. See [tested bodies](tested-bodies.md).
 
 ## 8. Read Flow
 
@@ -429,7 +454,10 @@ Write C3 name and two properties:
 
 ## 16. Known Failures / Open Areas
 
-- X-Pro3 does not work with the current protocol path so far. Diagnosis needed.
+- X-Pro3 does not work with the current protocol path so far. Diagnosis needed. The report does not
+  record which step failed. Worth establishing first: whether `0xD18C` appears in its DeviceInfo
+  list, and if not, what `GET_DEVICE_PROP_VALUE 0xD18C` returns — the two cases point at different
+  problems, and the list check alone cannot separate them. See [§7](#7-session-setup).
 - X-Trans III bodies are untested.
 - Value encodings for `0xD18E`, `0xD18F`, `0xD1A3` and `0xD1A4` remain unmapped, though the
   properties themselves are now identified.
