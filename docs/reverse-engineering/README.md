@@ -26,6 +26,12 @@ Every claim carries one of three labels:
 | [xraw-studio-call-chain.md](xraw-studio-call-chain.md) | Connection flow, protocol layers, PTP opcode list, and data-type table. |
 | [xsdk-live-shooting-properties.md](xsdk-live-shooting-properties.md) | Live tethered shooting property codes (exposure, ISO, metering, drive mode, movie mode, battery). |
 
+### Bluetooth
+
+| File | Description |
+|---|---|
+| [bluetooth-backup-restore.md](bluetooth-backup-restore.md) | Bluetooth LE settings backup and restore, as implemented in Fujifilm XApp: the only way to send recipes over Bluetooth. Characteristics, chunk format, backup file layout. Static analysis of the Android app, not X RAW STUDIO. |
+
 ### Per-camera features
 
 | File | Description |
